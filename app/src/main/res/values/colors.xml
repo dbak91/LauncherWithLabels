@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="semitransparent_navigation">#33000000</color>
+    <color name="fluent_drawer_dark">#C6101520</color>
+    <color name="fluent_drawer_light">#D6F4F7FC</color>
+    <color name="fluent_banner_fill_dark">#2BFFFFFF</color>
+    <color name="fluent_banner_stroke_dark">#3DFFFFFF</color>
+    <color name="fluent_banner_fill_light">#1E000000</color>
+    <color name="fluent_banner_stroke_light">#24000000</color>
+    <color name="fluent_dock_fill">#45101520</color>
+    <color name="fluent_dock_stroke">#38FFFFFF</color>
+    <color name="fluent_accent">#4CC2FF</color>
 </resources>

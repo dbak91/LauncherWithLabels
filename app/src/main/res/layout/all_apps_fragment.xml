@@ -25,6 +25,8 @@
             android:layout_marginStart="@dimen/smaller_margin"
             android:layout_marginEnd="@dimen/smaller_margin"
             android:clipToPadding="false"
+            android:paddingTop="4dp"
+            android:paddingBottom="12dp"
             app:layoutManager="org.fossify.commons.views.MyGridLayoutManager"
             app:spanCount="@integer/portrait_column_count" />
 

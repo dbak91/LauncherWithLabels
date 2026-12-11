@@ -106,6 +106,8 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
     private var currentPageIndicatorPaint: Paint
     private var folderBackgroundPaint: Paint
     private var folderIconBackgroundPaint: Paint
+    private var dockBackgroundPaint: Paint
+    private var dockBorderPaint: Paint
     private var draggedItem: HomeScreenGridItem? = null
     private var resizedWidget: HomeScreenGridItem? = null
     private var isFirstDraw = true
@@ -184,13 +186,24 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
         }
 
         folderBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = context.getProperBackgroundColor()
+            color = context.getProperBackgroundColor().adjustAlpha(0.78f)
             style = Paint.Style.FILL
         }
 
         folderIconBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = context.getProperBackgroundColor().adjustAlpha(0.9f)
+            color = context.getProperBackgroundColor().adjustAlpha(0.72f)
             style = Paint.Style.FILL
+        }
+
+        dockBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = context.getColor(R.color.fluent_dock_fill)
+            style = Paint.Style.FILL
+        }
+
+        dockBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = context.getColor(R.color.fluent_dock_stroke)
+            strokeWidth = context.resources.displayMetrics.density
+            style = Paint.Style.STROKE
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
@@ -284,7 +297,8 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
         contrastTextPaint.setShadowLayer(
             2f, 0f, 0f, context.getProperTextColor().getContrastColor()
         )
-        folderBackgroundPaint.color = context.getProperBackgroundColor()
+        folderBackgroundPaint.color = context.getProperBackgroundColor().adjustAlpha(0.78f)
+        folderIconBackgroundPaint.color = context.getProperBackgroundColor().adjustAlpha(0.72f)
     }
 
     fun removeAppIcon(item: HomeScreenGridItem) {
@@ -1248,6 +1262,19 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
 
                 handleMainGridItemDrawing(item, currentXFactor)
             }
+
+        // Draw Microsoft Launcher-style frosted translucent dock bar behind bottom row
+        if (cellHeight > 0 && iconSize > 0) {
+            val dockPadV = iconMargin * 0.65f
+            val dockTop = (dockCellY + cellHeight - iconMargin - iconSize + sideMargins.top) - dockPadV
+            val dockBottom = (dockCellY + cellHeight - iconMargin + sideMargins.top) + dockPadV
+            val dockLeft = sideMargins.left.toFloat()
+            val dockRight = (width - sideMargins.right).toFloat()
+            val dockRadius = 24f * context.resources.displayMetrics.density
+            val dockRect = RectF(dockLeft, dockTop, dockRight, dockBottom)
+            canvas.drawRoundRect(dockRect, dockRadius, dockRadius, dockBackgroundPaint)
+            canvas.drawRoundRect(dockRect, dockRadius, dockRadius, dockBorderPaint)
+        }
 
         gridItems
             .filter { it.isSingleCellType() && it.docked && it.parentId == null }

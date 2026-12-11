@@ -434,15 +434,13 @@ class MainActivity : SimpleActivity(), FlingListener {
                     if (abs(diffY) > abs(diffX) && !mIgnoreYMoveEvents) {
                         mIgnoreXMoveEvents = true
                         if (isWidgetsFragmentExpanded()) {
-                            val newY = mWidgetsFragmentY - diffY
-                            binding.widgetsFragment.root.y = min(
-                                a = max(0f, newY), b = mScreenHeight.toFloat()
-                            )
+                            val newY = min(a = max(0f, mWidgetsFragmentY - diffY), b = mScreenHeight.toFloat())
+                            binding.widgetsFragment.root.y = newY
+                            updateHomeFadeForOverlay(newY)
                         } else if (mLongPressedIcon == null) {
-                            val newY = mAllAppsFragmentY - diffY
-                            binding.allAppsFragment.root.y = min(
-                                a = max(0f, newY), b = mScreenHeight.toFloat()
-                            )
+                            val newY = min(a = max(0f, mAllAppsFragmentY - diffY), b = mScreenHeight.toFloat())
+                            binding.allAppsFragment.root.y = newY
+                            updateHomeFadeForOverlay(newY)
                         }
                     } else if (abs(diffX) > abs(diffY) && !mIgnoreXMoveEvents) {
                         mIgnoreYMoveEvents = true
@@ -631,12 +629,19 @@ class MainActivity : SimpleActivity(), FlingListener {
         mIgnoreUpEvent = false
     }
 
+    private fun updateHomeFadeForOverlay(overlayY: Float) {
+        if (mScreenHeight <= 0) return
+        val openProgress = 1f - (overlayY / mScreenHeight.toFloat()).coerceIn(0f, 1f)
+        binding.homeScreenGrid.root.alpha = (1f - openProgress * 1.15f).coerceIn(0f, 1f)
+    }
+
     private fun showFragment(fragment: ViewBinding, animationDuration: Long = ANIMATION_DURATION) {
         ObjectAnimator.ofFloat(fragment.root, "y", 0f).apply {
             duration = animationDuration
             interpolator = DecelerateInterpolator()
             start()
         }
+        binding.homeScreenGrid.root.animate().alpha(0f).setDuration(animationDuration).start()
 
         window.navigationBarColor = resources.getColor(R.color.semitransparent_navigation)
         binding.homeScreenGrid.root.fragmentExpanded()
@@ -669,6 +674,7 @@ class MainActivity : SimpleActivity(), FlingListener {
             interpolator = DecelerateInterpolator()
             start()
         }
+        binding.homeScreenGrid.root.animate().alpha(1f).setDuration(animationDuration).start()
 
         window.navigationBarColor = Color.TRANSPARENT
         binding.homeScreenGrid.root.fragmentCollapsed()
@@ -737,6 +743,7 @@ class MainActivity : SimpleActivity(), FlingListener {
         if (isAllAppsFragmentExpanded()) {
             val close = {
                 binding.allAppsFragment.root.y = mScreenHeight.toFloat()
+                binding.homeScreenGrid.root.alpha = 1f
                 binding.allAppsFragment.allAppsGrid.scrollToPosition(0)
                 binding.allAppsFragment.root.touchDownY = -1
                 binding.homeScreenGrid.root.fragmentCollapsed()
@@ -754,6 +761,7 @@ class MainActivity : SimpleActivity(), FlingListener {
         if (isWidgetsFragmentExpanded()) {
             val close = {
                 binding.widgetsFragment.root.y = mScreenHeight.toFloat()
+                binding.homeScreenGrid.root.alpha = 1f
                 binding.widgetsFragment.widgetsList.scrollToPosition(0)
                 clearWidgetsSearch()
                 binding.widgetsFragment.root.touchDownY = -1

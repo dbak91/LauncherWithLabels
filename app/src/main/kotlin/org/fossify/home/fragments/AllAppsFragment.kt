@@ -5,6 +5,8 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.inputmethod.EditorInfo
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.OnScrollListener
 import org.fossify.commons.extensions.beGone
@@ -14,6 +16,7 @@ import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.extensions.normalizeString
 import org.fossify.commons.views.MyGridLayoutManager
+import org.fossify.home.R
 import org.fossify.home.activities.MainActivity
 import org.fossify.home.adapters.LaunchersAdapter
 import org.fossify.home.databinding.AllAppsFragmentBinding
@@ -24,6 +27,7 @@ import org.fossify.home.helpers.ITEM_TYPE_ICON
 import org.fossify.home.interfaces.AllAppsListener
 import org.fossify.home.models.AppLauncher
 import org.fossify.home.models.HomeScreenGridItem
+import org.fossify.home.models.buildAlphabeticalDrawerItems
 
 class AllAppsFragment(
     context: Context,
@@ -75,8 +79,17 @@ class AllAppsFragment(
         setupViews()
 
         val layoutManager = binding.allAppsGrid.layoutManager as MyGridLayoutManager
-        layoutManager.spanCount = context.config.drawerColumnCount
+        configureGridLayoutManager(layoutManager, context.config.drawerColumnCount)
         setupAdapter(launchers)
+    }
+
+    private fun configureGridLayoutManager(layoutManager: MyGridLayoutManager, spanCount: Int) {
+        layoutManager.spanCount = spanCount
+        layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int {
+                return if (getAdapter()?.isBanner(position) == true) spanCount else 1
+            }
+        }
     }
 
     override fun onInterceptTouchEvent(event: MotionEvent?): Boolean {
@@ -137,7 +150,7 @@ class AllAppsFragment(
     private fun setupAdapter(launchers: List<AppLauncher>) {
         activity?.runOnUiThread {
             val layoutManager = binding.allAppsGrid.layoutManager as MyGridLayoutManager
-            layoutManager.spanCount = context.config.drawerColumnCount
+            configureGridLayoutManager(layoutManager, context.config.drawerColumnCount)
 
             if (getAdapter() == null) {
                 LaunchersAdapter(activity!!, this) {
@@ -180,7 +193,7 @@ class AllAppsFragment(
             return
         }
 
-        binding.allAppsFastscroller.updateColors(context.getProperPrimaryColor())
+        binding.allAppsFastscroller.updateColors(ContextCompat.getColor(context, R.color.fluent_accent))
         binding.allAppsGrid.addOnScrollListener(object : OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 // Hiding is expensive, only do it if focused
@@ -265,7 +278,8 @@ class AllAppsFragment(
             items
         }
 
-        getAdapter()?.submitList(filtered) {
+        val drawerItems = buildAlphabeticalDrawerItems(filtered).toMutableList()
+        getAdapter()?.submitList(drawerItems) {
             showNoResultsPlaceholderIfNeeded()
         }
     }

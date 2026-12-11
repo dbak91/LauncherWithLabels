@@ -2,10 +2,13 @@ package org.fossify.home.adapters
 
 import android.annotation.SuppressLint
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -20,17 +23,19 @@ import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.realScreenSize
 import org.fossify.home.R
 import org.fossify.home.activities.SimpleActivity
+import org.fossify.home.databinding.ItemDrawerLetterBannerBinding
 import org.fossify.home.databinding.ItemLauncherLabelBinding
 import org.fossify.home.extensions.animateScale
 import org.fossify.home.extensions.config
 import org.fossify.home.interfaces.AllAppsListener
+import org.fossify.home.models.AppDrawerItem
 import org.fossify.home.models.AppLauncher
 
 class LaunchersAdapter(
     val activity: SimpleActivity,
     val allAppsListener: AllAppsListener,
     val itemClick: (Any) -> Unit
-) : ListAdapter<AppLauncher, LaunchersAdapter.ViewHolder>(AppLauncherDiffCallback()),
+) : ListAdapter<AppDrawerItem, RecyclerView.ViewHolder>(AppDrawerDiffCallback()),
     RecyclerViewFastScroller.OnPopupTextUpdate {
 
     private var textColor = activity.getProperTextColor()
@@ -42,27 +47,50 @@ class LaunchersAdapter(
     }
 
     override fun getItemId(position: Int): Long {
-        return getItem(position).getLauncherIdentifier().hashCode().toLong()
+        return getItem(position).stableId
+    }
+
+    override fun getItemViewType(position: Int): Int {
+        return when (getItem(position)) {
+            is AppDrawerItem.LetterBanner -> VIEW_TYPE_BANNER
+            is AppDrawerItem.AppEntry -> VIEW_TYPE_APP
+        }
+    }
+
+    fun isBanner(position: Int): Boolean {
+        return position in 0 until itemCount && getItemViewType(position) == VIEW_TYPE_BANNER
     }
 
     fun launchFirstApp(): Boolean {
-        val launcher = currentList.firstOrNull() ?: return false
-        itemClick(launcher)
+        val entry = currentList.firstOrNull { it is AppDrawerItem.AppEntry } as? AppDrawerItem.AppEntry
+            ?: return false
+        itemClick(entry.app)
         return true
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val binding = ItemLauncherLabelBinding.inflate(
-            LayoutInflater.from(parent.context), parent, false
-        )
-        return ViewHolder(binding.root)
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return when (viewType) {
+            VIEW_TYPE_BANNER -> {
+                val binding = ItemDrawerLetterBannerBinding.inflate(inflater, parent, false)
+                BannerViewHolder(binding)
+            }
+
+            else -> {
+                val binding = ItemLauncherLabelBinding.inflate(inflater, parent, false)
+                AppViewHolder(binding)
+            }
+        }
     }
 
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bindView(getItem(position))
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (val item = getItem(position)) {
+            is AppDrawerItem.LetterBanner -> (holder as BannerViewHolder).bind(item)
+            is AppDrawerItem.AppEntry -> (holder as AppViewHolder).bindView(item.app)
+        }
     }
 
-    override fun submitList(list: MutableList<AppLauncher>?) {
+    override fun submitList(list: MutableList<AppDrawerItem>?) {
         calculateIconWidth()
         super.submitList(list)
     }
@@ -81,10 +109,36 @@ class LaunchersAdapter(
         }
     }
 
-    inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    inner class BannerViewHolder(
+        private val binding: ItemDrawerLetterBannerBinding
+    ) : RecyclerView.ViewHolder(binding.root) {
+        fun bind(banner: AppDrawerItem.LetterBanner) {
+            val isLightText = ColorUtils.calculateLuminance(textColor) > 0.5
+            val fillRes = if (isLightText) R.color.fluent_banner_fill_dark else R.color.fluent_banner_fill_light
+            val strokeRes = if (isLightText) R.color.fluent_banner_stroke_dark else R.color.fluent_banner_stroke_light
+
+            val bg = (binding.letterBannerHolder.background?.mutate() as? GradientDrawable)
+                ?: GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 10f * activity.resources.displayMetrics.density
+                }
+            val strokePx = (1f * activity.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+            bg.setColor(ContextCompat.getColor(activity, fillRes))
+            bg.setStroke(strokePx, ContextCompat.getColor(activity, strokeRes))
+            binding.letterBannerHolder.background = bg
+
+            binding.letterBannerTitle.text = banner.sectionLetter
+            binding.letterBannerTitle.setTextColor(textColor)
+            binding.letterBannerCount.text = banner.appCount.toString()
+            binding.letterBannerCount.setTextColor(textColor)
+        }
+    }
+
+    inner class AppViewHolder(
+        private val binding: ItemLauncherLabelBinding
+    ) : RecyclerView.ViewHolder(binding.root) {
         @SuppressLint("ClickableViewAccessibility")
         fun bindView(launcher: AppLauncher): View {
-            val binding = ItemLauncherLabelBinding.bind(itemView)
             itemView.apply {
                 binding.launcherLabel.text = launcher.title
                 binding.launcherLabel.setTextColor(textColor)
@@ -108,7 +162,7 @@ class LaunchersAdapter(
                                 transition: Transition<in Drawable>?
                             ) {
                                 super.onResourceReady(resource, transition)
-                                view.tag = true
+                                binding.launcherIcon.tag = true
                             }
                         })
                 }
@@ -128,7 +182,7 @@ class LaunchersAdapter(
                 setOnTouchListener { _, event ->
                     when (event.action) {
                         MotionEvent.ACTION_DOWN -> {
-                            binding.launcherIcon.drawable.alpha = LAUNCHER_ALPHA_PRESSED
+                            binding.launcherIcon.drawable?.alpha = LAUNCHER_ALPHA_PRESSED
                             animateScale(
                                 from = LAUNCHER_SCALE_NORMAL,
                                 to = LAUNCHER_SCALE_PRESSED,
@@ -138,7 +192,7 @@ class LaunchersAdapter(
 
                         MotionEvent.ACTION_UP,
                         MotionEvent.ACTION_CANCEL -> {
-                            binding.launcherIcon.drawable.alpha = LAUNCHER_ALPHA_NORMAL
+                            binding.launcherIcon.drawable?.alpha = LAUNCHER_ALPHA_NORMAL
                             animateScale(
                                 from = LAUNCHER_SCALE_PRESSED,
                                 to = LAUNCHER_SCALE_NORMAL,
@@ -154,9 +208,11 @@ class LaunchersAdapter(
         }
     }
 
-    override fun onChange(position: Int) = currentList.getOrNull(position)?.getBubbleText() ?: ""
+    override fun onChange(position: Int) = currentList.getOrNull(position)?.sectionLetter ?: ""
 
     companion object {
+        private const val VIEW_TYPE_BANNER = 0
+        private const val VIEW_TYPE_APP = 1
         private const val LAUNCHER_SCALE_NORMAL = 1f
         private const val LAUNCHER_SCALE_PRESSED = 1.15f
         private const val LAUNCHER_SCALE_UP_DURATION = 100L
@@ -166,17 +222,26 @@ class LaunchersAdapter(
     }
 }
 
-private class AppLauncherDiffCallback : DiffUtil.ItemCallback<AppLauncher>() {
-    override fun areItemsTheSame(oldItem: AppLauncher, newItem: AppLauncher): Boolean {
-        return oldItem.getLauncherIdentifier().hashCode().toLong() ==
-                newItem.getLauncherIdentifier().hashCode().toLong()
+private class AppDrawerDiffCallback : DiffUtil.ItemCallback<AppDrawerItem>() {
+    override fun areItemsTheSame(oldItem: AppDrawerItem, newItem: AppDrawerItem): Boolean {
+        return oldItem.stableId == newItem.stableId
     }
 
-    override fun areContentsTheSame(oldItem: AppLauncher, newItem: AppLauncher): Boolean {
-        return oldItem.title == newItem.title &&
-                oldItem.order == newItem.order &&
-                oldItem.thumbnailColor == newItem.thumbnailColor &&
-                oldItem.drawable != null &&
-                newItem.drawable != null
+    override fun areContentsTheSame(oldItem: AppDrawerItem, newItem: AppDrawerItem): Boolean {
+        return when {
+            oldItem is AppDrawerItem.LetterBanner && newItem is AppDrawerItem.LetterBanner -> {
+                oldItem == newItem
+            }
+
+            oldItem is AppDrawerItem.AppEntry && newItem is AppDrawerItem.AppEntry -> {
+                oldItem.app.title == newItem.app.title &&
+                        oldItem.app.order == newItem.app.order &&
+                        oldItem.app.thumbnailColor == newItem.app.thumbnailColor &&
+                        oldItem.app.drawable != null &&
+                        newItem.app.drawable != null
+            }
+
+            else -> false
+        }
     }
 }
