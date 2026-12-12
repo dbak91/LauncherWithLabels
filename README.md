@@ -8,13 +8,15 @@ A customized Android launcher adapted from [FossifyOrg/Launcher](https://github.
 - **Fast A–Z scroller**: popup letter indicator aligned with each alphabetical section.
 - **Side-by-side install**: uses `org.fossify.home.withlabels` so it installs cleanly alongside other launchers.
 
+<img width="1080" height="2400" alt="Screenshot_20261212-024016" src="https://github.com/user-attachments/assets/01761424-e6d3-451b-819c-8c3e6c500e74" />
+
 ---
 
 # Fossify Launcher (Upstream)
 
-<img alt="Logo" src="graphics/icon.webp" width="120" />
+What this app was based from.
 
-<a href='https://play.google.com/store/apps/details?id=org.fossify.home'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' height=80/></a> <a href="https://f-droid.org/en/packages/org.fossify.home/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on-en.svg" alt="Get it on F-Droid" height=80/></a> <a href="https://apt.izzysoft.de/fdroid/index/apk/org.fossify.home"><img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" alt="Get it on IzzyOnDroid" height=80/></a>
+<img alt="Logo" src="graphics/icon.webp" width="120" />
 
 Fossify Launcher is your gateway to a fast, personalized, and privacy-first home screen experience.
 No ads, no bloat – just a smooth, efficient launcher designed to fit your unique style and
@@ -38,22 +40,4 @@ screen organized and clutter-free.
 
 **🔒 PRIVACY AND SECURITY:**  
 Your privacy is at the heart of Fossify Launcher. With no internet access and no intrusive
-permissions, your data stays with you. No tracking, no ads – just a launcher built to respect your
-privacy.
-
-**🌐 OPEN-SOURCE ASSURANCE:**  
-Fossify Launcher is built on an open-source foundation, allowing you to review our code on GitHub,
-fostering trust and a community committed to privacy.
-
-Find your balance of speed, customization, and privacy with Fossify Launcher.
-
-➡️ Explore more Fossify apps: https://www.fossify.org<br>
-➡️ Open-Source Code: https://www.github.com/FossifyOrg<br>
-➡️ Join the community on Reddit: https://www.reddit.com/r/Fossify<br>
-➡️ Connect on Telegram: https://t.me/Fossify
-
-<div align="center">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png" width="30%">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png" width="30%">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png" width="30%">
-</div>
+permissions.
