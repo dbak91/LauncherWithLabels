@@ -45,4 +45,12 @@ class Config(context: Context) : BaseConfig(context) {
     var showHomeAppLabels: Boolean
         get() = prefs.getBoolean(SHOW_HOME_APP_LABELS, true)
         set(showHomeAppLabels) = prefs.edit().putBoolean(SHOW_HOME_APP_LABELS, showHomeAppLabels).apply()
+
+    var homeIconSize: Int
+        get() = prefs.getInt(HOME_ICON_SIZE, ICON_SIZE_DEFAULT)
+        set(homeIconSize) = prefs.edit().putInt(HOME_ICON_SIZE, homeIconSize).apply()
+
+    var drawerIconSize: Int
+        get() = prefs.getInt(DRAWER_ICON_SIZE, ICON_SIZE_DEFAULT)
+        set(drawerIconSize) = prefs.edit().putInt(DRAWER_ICON_SIZE, drawerIconSize).apply()
 }

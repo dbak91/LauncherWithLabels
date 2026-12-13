@@ -292,6 +292,7 @@ class MainActivity : SimpleActivity(), FlingListener {
             newRowCount = config.homeRowCount,
             newColumnCount = config.homeColumnCount
         )
+        binding.homeScreenGrid.root.updateIconSize(config.homeIconSize)
         binding.homeScreenGrid.root.updateColors()
         binding.allAppsFragment.root.onResume()
     }

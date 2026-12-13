@@ -27,6 +27,7 @@ import org.fossify.home.databinding.ItemDrawerLetterBannerBinding
 import org.fossify.home.databinding.ItemLauncherLabelBinding
 import org.fossify.home.extensions.animateScale
 import org.fossify.home.extensions.config
+import org.fossify.home.helpers.IconSizeOption
 import org.fossify.home.interfaces.AllAppsListener
 import org.fossify.home.models.AppDrawerItem
 import org.fossify.home.models.AppLauncher
@@ -40,6 +41,7 @@ class LaunchersAdapter(
 
     private var textColor = activity.getProperTextColor()
     private var iconPadding = 0
+    private var customIconSizePx: Int? = null
 
     init {
         setHasStableIds(true)
@@ -97,8 +99,18 @@ class LaunchersAdapter(
 
     private fun calculateIconWidth() {
         val currentColumnCount = activity.config.drawerColumnCount
-        val iconWidth = activity.realScreenSize.x / currentColumnCount
-        iconPadding = (iconWidth * 0.1f).toInt()
+        val desiredSize = IconSizeOption.fromId(activity.config.drawerIconSize).resolvePx(activity)
+        if (desiredSize == null) {
+            val iconWidth = activity.realScreenSize.x / currentColumnCount
+            iconPadding = (iconWidth * DEFAULT_ICON_PADDING_RATIO).toInt()
+            customIconSizePx = null
+        } else {
+            val gridMargin = activity.resources.getDimensionPixelSize(org.fossify.commons.R.dimen.smaller_margin)
+            val itemPadding = activity.resources.getDimensionPixelSize(org.fossify.commons.R.dimen.small_margin)
+            val availableWidth = (activity.realScreenSize.x - 2 * gridMargin) / currentColumnCount - 2 * itemPadding
+            customIconSizePx = desiredSize.coerceIn(1, availableWidth.coerceAtLeast(1))
+            iconPadding = 0
+        }
     }
 
     @SuppressLint("NotifyDataSetChanged")
@@ -143,7 +155,7 @@ class LaunchersAdapter(
                 binding.launcherLabel.text = launcher.title
                 binding.launcherLabel.setTextColor(textColor)
                 binding.launcherLabel.beVisibleIf(activity.config.showDrawerAppLabels)
-                binding.launcherIcon.setPadding(iconPadding, iconPadding, iconPadding, 0)
+                applyIconSizing()
 
                 if (launcher.drawable != null && binding.launcherIcon.tag == true) {
                     binding.launcherIcon.setImageDrawable(launcher.drawable)
@@ -206,6 +218,30 @@ class LaunchersAdapter(
 
             return itemView
         }
+
+        private fun applyIconSizing() {
+            val layoutParams = binding.launcherIcon.layoutParams
+            val targetSize = customIconSizePx
+            if (targetSize != null) {
+                if (layoutParams.width != targetSize || layoutParams.height != targetSize) {
+                    layoutParams.width = targetSize
+                    layoutParams.height = targetSize
+                    binding.launcherIcon.layoutParams = layoutParams
+                }
+                binding.launcherIcon.setPadding(0, 0, 0, 0)
+            } else {
+                val defaultHeight = activity.resources.getDimensionPixelSize(R.dimen.launcher_icon_size)
+                if (
+                    layoutParams.width != ViewGroup.LayoutParams.MATCH_PARENT ||
+                    layoutParams.height != defaultHeight
+                ) {
+                    layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+                    layoutParams.height = defaultHeight
+                    binding.launcherIcon.layoutParams = layoutParams
+                }
+                binding.launcherIcon.setPadding(iconPadding, iconPadding, iconPadding, 0)
+            }
+        }
     }
 
     override fun onChange(position: Int) = currentList.getOrNull(position)?.sectionLetter ?: ""
@@ -219,6 +255,7 @@ class LaunchersAdapter(
         private const val LAUNCHER_SCALE_DOWN_DURATION = 50L
         private const val LAUNCHER_ALPHA_NORMAL = 255
         private const val LAUNCHER_ALPHA_PRESSED = 220
+        private const val DEFAULT_ICON_PADDING_RATIO = 0.1f
     }
 }
 

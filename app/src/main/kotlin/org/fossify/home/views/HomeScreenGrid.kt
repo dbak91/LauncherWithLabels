@@ -63,6 +63,7 @@ import org.fossify.home.helpers.ITEM_TYPE_FOLDER
 import org.fossify.home.helpers.ITEM_TYPE_ICON
 import org.fossify.home.helpers.ITEM_TYPE_SHORTCUT
 import org.fossify.home.helpers.ITEM_TYPE_WIDGET
+import org.fossify.home.helpers.IconSizeOption
 import org.fossify.home.helpers.WIDGET_HOST_ID
 import org.fossify.home.models.HomeScreenGridItem
 import kotlin.math.abs
@@ -81,14 +82,16 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
     private lateinit var binding: HomeScreenGridBinding
     private var columnCount = context.config.homeColumnCount
     private var rowCount = context.config.homeRowCount
+    private var homeIconSizeOption = context.config.homeIconSize
     private var pageIndicatorsYPos = 0
     private val cells = mutableMapOf<Point, Rect>()
     private var dockCellY = 0
     var cellWidth = 0
     var cellHeight = 0
 
-    private var iconMargin =
-        (context.resources.getDimension(R.dimen.icon_side_margin) * 5 / columnCount).toInt()
+    private var baseIconMargin = calculateBaseIconMargin(columnCount)
+    private var iconMargin = baseIconMargin
+    private var dockIconMargin = baseIconMargin
     private var labelSideMargin =
         context.resources.getDimension(org.fossify.commons.R.dimen.small_margin).toInt()
     private var roundedCornerRadius =
@@ -279,8 +282,9 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
             columnCount = newColumnCount
             cells.clear()
             gridCenters.clear()
-            iconMargin =
-                (context.resources.getDimension(R.dimen.icon_side_margin) * 5 / columnCount).toInt()
+            baseIconMargin = calculateBaseIconMargin(columnCount)
+            iconMargin = baseIconMargin
+            dockIconMargin = baseIconMargin
             isFirstDraw = true
             gridItems.filter { it.type == ITEM_TYPE_WIDGET }.forEach {
                 appWidgetHost.deleteAppWidgetId(it.widgetId)
@@ -289,6 +293,29 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
             widgetViews.clear()
             redrawGrid()
         }
+    }
+
+    fun updateIconSize(newIconSize: Int) {
+        if (homeIconSizeOption != newIconSize) {
+            homeIconSizeOption = newIconSize
+            cells.clear()
+            gridCenters.clear()
+            redrawGrid()
+            accessibilityHelper.invalidateRoot()
+        }
+    }
+
+    private fun calculateBaseIconMargin(columns: Int): Int {
+        val baseMargin = context.resources.getDimension(R.dimen.icon_side_margin)
+        return (baseMargin * DEFAULT_ICON_MARGIN_COLUMNS / columns).toInt()
+    }
+
+    private fun resolveHomeIconSize(cellSquareSize: Int, defaultMargin: Int): Int {
+        val defaultSize = (cellSquareSize - 2 * defaultMargin).coerceAtLeast(1)
+        val desiredSize = IconSizeOption.fromId(homeIconSizeOption).resolvePx(context) ?: return defaultSize
+        val minMargin = context.resources.getDimensionPixelSize(org.fossify.commons.R.dimen.tiny_margin)
+        val maxSize = (cellSquareSize - 2 * minMargin).coerceAtLeast(1)
+        return desiredSize.coerceIn(1, maxSize)
     }
 
     fun updateColors() {
@@ -1265,9 +1292,9 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
 
         // Draw Microsoft Launcher-style frosted translucent dock bar behind bottom row
         if (cellHeight > 0 && iconSize > 0) {
-            val dockPadV = iconMargin * 0.65f
-            val dockTop = (dockCellY + cellHeight - iconMargin - iconSize + sideMargins.top) - dockPadV
-            val dockBottom = (dockCellY + cellHeight - iconMargin + sideMargins.top) + dockPadV
+            val dockPadV = dockIconMargin * DOCK_PADDING_FACTOR
+            val dockTop = (dockCellY + cellHeight - dockIconMargin - iconSize + sideMargins.top) - dockPadV
+            val dockBottom = (dockCellY + cellHeight - dockIconMargin + sideMargins.top) + dockPadV
             val dockLeft = sideMargins.left.toFloat()
             val dockRight = (width - sideMargins.right).toFloat()
             val dockRadius = 24f * context.resources.displayMetrics.density
@@ -1350,7 +1377,7 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
             val pageIndicatorsStart =
                 (usableWidth - pageIndicatorsRequiredWidth) / 2 + sideMargins.left
             var currentPageIndicatorLeft = pageIndicatorsStart
-            val pageIndicatorY = pageIndicatorsYPos.toFloat() + sideMargins.top + iconMargin
+            val pageIndicatorY = pageIndicatorsYPos.toFloat() + sideMargins.top + dockIconMargin
             val pageIndicatorStep = pageIndicatorRadius * 2 + pageIndicatorMargin
             emptyPageIndicatorPaint.alpha = pager.getPageChangeIndicatorsAlpha()
             // Draw empty page indicators
@@ -1457,7 +1484,7 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
                         cells[gridCells]?.let { cell ->
                             val shadowX = cell.left + iconMargin + iconSize / 2f + sideMargins.left
                             val shadowY = if (gridCells.y == rowCount - 1) {
-                                cellHeight - iconMargin - iconSize / 2f
+                                cellHeight - dockIconMargin - iconSize / 2f
                             } else {
                                 iconMargin + iconSize / 2f
                             } + sideMargins.top + cell.top
@@ -1518,7 +1545,8 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
                         val drawableY =
                             (draggedItemCurrentCoords.second - drawable.minimumHeight / 3f).toInt()
                         val drawableWidth =
-                            draggedItem!!.getWidthInCells() * cellWidth - iconMargin * (draggedItem!!.getWidthInCells() - 1)
+                            draggedItem!!.getWidthInCells() * cellWidth -
+                                baseIconMargin * (draggedItem!!.getWidthInCells() - 1)
                         drawable.setBounds(
                             drawableX,
                             drawableY,
@@ -1547,7 +1575,11 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
         } else {
             0
         }
-        iconSize = min(cellWidth, cellHeight) - 2 * iconMargin
+        val cellSquareSize = min(cellWidth, cellHeight)
+        baseIconMargin = calculateBaseIconMargin(columnCount)
+        iconSize = resolveHomeIconSize(cellSquareSize, baseIconMargin)
+        iconMargin = (cellSquareSize - iconSize) / 2
+        dockIconMargin = min(baseIconMargin, max(0, (cellHeight - iconSize) / 2))
         pageIndicatorsYPos = (rowCount - 1) * cellHeight + extraYMargin
         for (i in 0 until columnCount) {
             for (j in 0 until rowCount) {
@@ -1589,6 +1621,7 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
         val folder = currentlyOpenFolder
         val clickableLeft: Int
         val clickableTop: Int
+        val verticalMargin = if (item.docked) dockIconMargin else iconMargin
         if (folder != null && item.parentId == folder.item.id) {
             val itemRect = folder.getItemRect(item)
             clickableLeft = itemRect.left
@@ -1597,7 +1630,7 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
             val cell = cells[item.getTopLeft(rowCount)] ?: return Rect(0, 0, 0, 0)
             clickableLeft = cell.left + sideMargins.left
             clickableTop = if (item.docked) {
-                dockCellY + cellHeight - iconSize - iconMargin
+                dockCellY + cellHeight - iconSize - dockIconMargin
             } else {
                 cell.top - iconMargin
             } + sideMargins.top
@@ -1611,7 +1644,7 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
             clickableLeft,
             clickableTop,
             clickableLeft + iconSize + 2 * iconMargin,
-            clickableTop + iconSize + 2 * iconMargin + additionalHeight
+            clickableTop + iconSize + 2 * verticalMargin + additionalHeight
         )
     }
 
@@ -1899,7 +1932,7 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
             }
 
             if (item.docked) {
-                val drawableY = dockCellY + cellHeight - iconMargin - iconSize + sideMargins.top
+                val drawableY = dockCellY + cellHeight - dockIconMargin - iconSize + sideMargins.top
 
                 drawable?.setBounds(
                     drawableX,
@@ -2202,6 +2235,8 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
         private const val FOLDER_OPEN_HOLD_THRESHOLD = 500L
         private const val FOLDER_CLOSE_HOLD_THRESHOLD = 300L
         private const val FOLDER_ANIMATION_DURATION = 200L
+        private const val DEFAULT_ICON_MARGIN_COLUMNS = 5
+        private const val DOCK_PADDING_FACTOR = 0.65f
     }
 }
 

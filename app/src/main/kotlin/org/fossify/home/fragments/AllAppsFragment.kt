@@ -37,6 +37,8 @@ class AllAppsFragment(
     private var lastTouchCoords = Pair(0f, 0f)
     var touchDownY = -1
     var ignoreTouches = false
+    private var lastDrawerIconSize = context.config.drawerIconSize
+    private var lastShowDrawerLabels = context.config.showDrawerAppLabels
 
     private var launchers = emptyList<AppLauncher>()
 
@@ -66,10 +68,20 @@ class AllAppsFragment(
         }
 
         val layoutManager = binding.allAppsGrid.layoutManager as MyGridLayoutManager
+        val adapter = binding.allAppsGrid.adapter as LaunchersAdapter
+        val drawerIconSize = context.config.drawerIconSize
+        val showDrawerLabels = context.config.showDrawerAppLabels
         if (layoutManager.spanCount != context.config.drawerColumnCount) {
+            lastDrawerIconSize = drawerIconSize
+            lastShowDrawerLabels = showDrawerLabels
             onConfigurationChanged()
             // Force redraw due to changed item size
-            (binding.allAppsGrid.adapter as LaunchersAdapter).notifyDataSetChanged()
+            adapter.notifyDataSetChanged()
+        } else if (drawerIconSize != lastDrawerIconSize || showDrawerLabels != lastShowDrawerLabels) {
+            lastDrawerIconSize = drawerIconSize
+            lastShowDrawerLabels = showDrawerLabels
+            submitList(launchers)
+            adapter.notifyDataSetChanged()
         }
     }
 

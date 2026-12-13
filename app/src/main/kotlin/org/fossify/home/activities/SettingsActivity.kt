@@ -5,6 +5,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -15,10 +16,12 @@ import org.fossify.commons.helpers.NavigationIcon
 import org.fossify.commons.helpers.isTiramisuPlus
 import org.fossify.commons.models.FAQItem
 import org.fossify.commons.models.RadioItem
+import org.fossify.commons.views.MyTextView
 import org.fossify.home.BuildConfig
 import org.fossify.home.R
 import org.fossify.home.databinding.ActivitySettingsBinding
 import org.fossify.home.extensions.config
+import org.fossify.home.helpers.IconSizeOption
 import org.fossify.home.helpers.MAX_COLUMN_COUNT
 import org.fossify.home.helpers.MAX_ROW_COUNT
 import org.fossify.home.helpers.MIN_COLUMN_COUNT
@@ -50,10 +53,12 @@ class SettingsActivity : SimpleActivity() {
         setupCloseAppDrawerOnOtherAppOpen()
         setupOpenKeyboardOnAppDrawer()
         setupDrawerColumnCount()
+        setupDrawerIconSize()
         setupDrawerSearchBar()
         setupShowDrawerAppLabels()
         setupHomeRowCount()
         setupHomeColumnCount()
+        setupHomeIconSize()
         setupShowHomeAppLabels()
         setupLanguage()
         setupManageHiddenIcons()
@@ -254,6 +259,49 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsShowHomeAppLabelsHolder.setOnClickListener {
             binding.settingsShowHomeAppLabels.toggle()
             config.showHomeAppLabels = binding.settingsShowHomeAppLabels.isChecked
+        }
+    }
+
+    private fun setupDrawerIconSize() {
+        setupIconSizeSetting(
+            holder = binding.settingsDrawerIconSizeHolder,
+            valueView = binding.settingsDrawerIconSize,
+            getSize = { config.drawerIconSize },
+            setSize = { config.drawerIconSize = it }
+        )
+    }
+
+    private fun setupHomeIconSize() {
+        setupIconSizeSetting(
+            holder = binding.settingsHomeScreenIconSizeHolder,
+            valueView = binding.settingsHomeScreenIconSize,
+            getSize = { config.homeIconSize },
+            setSize = { config.homeIconSize = it }
+        )
+    }
+
+    private fun setupIconSizeSetting(
+        holder: View,
+        valueView: MyTextView,
+        getSize: () -> Int,
+        setSize: (Int) -> Unit
+    ) {
+        val currentOption = IconSizeOption.fromId(getSize())
+        valueView.text = getString(currentOption.labelResId)
+        holder.setOnClickListener {
+            val items = ArrayList(
+                IconSizeOption.entries.map { option ->
+                    RadioItem(id = option.id, title = getString(option.labelResId))
+                }
+            )
+            val selectedId = IconSizeOption.fromId(getSize()).id
+            RadioGroupDialog(this, items, selectedId) { selected ->
+                val newSize = selected as Int
+                if (getSize() != newSize) {
+                    setSize(newSize)
+                    valueView.text = getString(IconSizeOption.fromId(newSize).labelResId)
+                }
+            }
         }
     }
 
