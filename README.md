@@ -10,6 +10,12 @@ A customized Android launcher adapted from [FossifyOrg/Launcher](https://github.
 
 <img width="1080" height="2400" alt="Screenshot_20261212-024016" src="https://github.com/user-attachments/assets/01761424-e6d3-451b-819c-8c3e6c500e74" />
 
+<img width="1080" height="2400" alt="Screenshot_20261213-141214" src="https://github.com/user-attachments/assets/c4d2b6ec-8fb9-40d3-a52e-8a88f20d76ed" />
+
+<img width="1080" height="2400" alt="Screenshot_20261213-141234" src="https://github.com/user-attachments/assets/11355cd6-ed1c-45a7-b7da-b91cdc119afb" />
+
+
+
 ---
 
 # Fossify Launcher (Upstream)
