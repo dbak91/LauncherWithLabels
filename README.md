@@ -2,11 +2,17 @@
 
 A customized Android launcher adapted from [FossifyOrg/Launcher](https://github.com/FossifyOrg/Launcher) featuring a Microsoft Launcher-inspired translucent visual style and full-width translucent alphabetical mini-banners (`A`, `B`, `C`, ...) in the app drawer.
 
+- **Website:** [dbak91.co.uk/projects/launcherwithlabels.html](https://dbak91.co.uk/projects/launcherwithlabels.html)
+- **Android Package ID:** `uk.co.dbak91.launcherwithlabels`
+- **Releases:** [GitHub Releases](https://github.com/dbak91/LauncherWithLabels/releases/latest) (signed under `dbak91.co.uk`, with SHA-256 checksums)
+
+> **Upgrading from v1.1.1 or earlier:** From v1.1.2 onward, LauncherWithLabels uses the `uk.co.dbak91.launcherwithlabels` package ID and a dedicated `dbak91.co.uk` release signing key. Please uninstall the previous `org.fossify.home.withlabels` build before installing v1.1.2+.
+
 ### Highlights
 - **Translucent A–Z mini-banners** (`A`, `B`, `C`, ..., `#`) spanning the full drawer grid width with an accent pill and per-letter app count.
 - **Frosted translucent drawer & dock**: live wallpaper shows through the app drawer, open folders, and rounded dock bar.
 - **Fast A–Z scroller**: popup letter indicator aligned with each alphabetical section.
-- **Side-by-side install**: uses `org.fossify.home.withlabels` so it installs cleanly alongside other launchers.
+- **Side-by-side install**: uses `uk.co.dbak91.launcherwithlabels` so it installs cleanly alongside other launchers.
 
 <img width="1080" height="2400" alt="Screenshot_20261212-024016" src="https://github.com/user-attachments/assets/01761424-e6d3-451b-819c-8c3e6c500e74" />
 

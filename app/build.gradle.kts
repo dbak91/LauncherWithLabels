@@ -31,7 +31,7 @@ android {
     compileSdk = project.libs.versions.app.build.compileSDKVersion.get().toInt()
 
     defaultConfig {
-        applicationId = "org.fossify.home.withlabels"
+        applicationId = "uk.co.dbak91.launcherwithlabels"
         minSdk = project.libs.versions.app.build.minimumSDK.get().toInt()
         targetSdk = project.libs.versions.app.build.targetSDK.get().toInt()
         versionName = project.property("VERSION_NAME").toString()
@@ -42,7 +42,17 @@ android {
     }
 
     signingConfigs {
-        if (keystorePropertiesFile.exists()) {
+        val dbakKsFile = rootProject.file("release-signing/launcherwithlabels-release.p12")
+        val dbakPass = System.getenv("LAUNCHERWITHLABELS_SIGNING_PASSWORD")
+        if (dbakKsFile.exists() && !dbakPass.isNullOrBlank()) {
+            register("release") {
+                storeFile = dbakKsFile
+                storeType = "PKCS12"
+                storePassword = dbakPass
+                keyAlias = "launcherwithlabels-release"
+                keyPassword = dbakPass
+            }
+        } else if (keystorePropertiesFile.exists()) {
             register("release") {
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
@@ -77,9 +87,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (keystorePropertiesFile.exists() || hasSigningVars()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

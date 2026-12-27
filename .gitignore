@@ -8,6 +8,8 @@
 /captures
 keystore.jks
 keystore.properties
+release-signing/
+artifacts/
 fastlane/fastlane.json
 fastlane/report.xml
 .kotlin/
