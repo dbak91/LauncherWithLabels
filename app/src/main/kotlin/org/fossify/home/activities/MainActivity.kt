@@ -75,6 +75,7 @@ import org.fossify.home.extensions.homeScreenGridItemsDB
 import org.fossify.home.extensions.isDefaultLauncher
 import org.fossify.home.extensions.launchApp
 import org.fossify.home.extensions.launchAppInfo
+import org.fossify.home.extensions.splashScreenLaunchOptions
 import org.fossify.home.extensions.launchersDB
 import org.fossify.home.extensions.roleManager
 import org.fossify.home.extensions.supportsDarkText
@@ -790,7 +791,7 @@ class MainActivity : SimpleActivity(), FlingListener {
                 val shortcutBounds = binding.homeScreenGrid.root.getClickableRect(clickedGridItem)
                 val launcherApps =
                     applicationContext.getSystemService(LAUNCHER_APPS_SERVICE) as LauncherApps
-                launcherApps.startShortcut(packageName, id, shortcutBounds, null, userHandle)
+                launcherApps.startShortcut(packageName, id, shortcutBounds, splashScreenLaunchOptions(), userHandle)
             }
         }
     }

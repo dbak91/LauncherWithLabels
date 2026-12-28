@@ -1,6 +1,7 @@
 package org.fossify.home.extensions
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -10,8 +11,11 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
+import android.window.SplashScreen
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.Menu
@@ -37,19 +41,34 @@ import org.fossify.home.helpers.UNINSTALL_APP_REQUEST_CODE
 import org.fossify.home.interfaces.ItemMenuListener
 import org.fossify.home.models.HomeScreenGridItem
 
+fun Activity.splashScreenLaunchOptions(): Bundle {
+    val options = ActivityOptions.makeBasic()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        options.setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON)
+        return options.toBundle()
+    }
+
+    val bundle = Bundle(options.toBundle())
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        bundle.putInt("android.activity.splashScreenStyle", SplashScreen.SPLASH_SCREEN_STYLE_ICON)
+    }
+    return bundle
+}
+
 fun Activity.launchApp(packageName: String, activityName: String) {
+    val options = splashScreenLaunchOptions()
     try {
         Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
             `package` = packageName
             component = ComponentName.unflattenFromString("$packageName/$activityName")
             addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-            startActivity(this)
+            startActivity(this, options)
         }
     } catch (e: Exception) {
         try {
             val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
-            startActivity(launchIntent)
+            startActivity(launchIntent, options)
         } catch (e: Exception) {
             showErrorToast(e)
         }
@@ -148,7 +167,7 @@ fun Activity.handleGridItemPopupMenu(
                         val id = shortcutInfo.id
                         val packageName = shortcutInfo.`package`
                         val userHandle = Process.myUserHandle()
-                        launcherApps.startShortcut(packageName, id, Rect(), null, userHandle)
+                        launcherApps.startShortcut(packageName, id, Rect(), splashScreenLaunchOptions(), userHandle)
                         true
                     }
             }
