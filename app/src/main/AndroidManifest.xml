@@ -35,7 +35,7 @@
         <activity
             android:name=".activities.SplashActivity"
             android:exported="false"
-            android:theme="@style/LauncherTheme" />
+            android:theme="@style/dbak91_splash_theme" />
 
         <activity
             android:name=".activities.MainActivity"
